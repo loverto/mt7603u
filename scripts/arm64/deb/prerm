@@ -1,0 +1,9 @@
+case "${1:-}" in
+    remove|upgrade|deconfigure)
+        if [ -d /sys/module/mt7603u ]; then
+            echo "mt7603u: driver is loaded; arrange authorized safe unloading before removal or upgrade" >&2
+            exit 1
+        fi
+        ;;
+esac
+exit 0

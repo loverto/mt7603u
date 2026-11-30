@@ -23,3 +23,14 @@ export SOURCE_COMMIT="${SOURCE_COMMIT:-$(git rev-parse HEAD)}"
 cargo test --locked --manifest-path src/rust/Cargo.toml --lib
 bash scripts/arm64/build.sh
 bash scripts/arm64/package.sh
+# CI supplies the authenticated header revision. For local builds, derive
+# it from installed headers when possible; never guess an ABI revision.
+if [[ -z "${KERNEL_HEADERS_PACKAGE_VERSION:-}" ]]; then
+  KERNEL_HEADERS_PACKAGE_VERSION="$(dpkg-query -W -f='${Version}' "linux-headers-$target" 2>/dev/null || true)"
+  export KERNEL_HEADERS_PACKAGE_VERSION
+fi
+if [[ -n "${KERNEL_HEADERS_PACKAGE_VERSION:-}" ]]; then
+  bash scripts/arm64/package-deb.sh
+else
+  echo "DEB not built: exact Kylin header package revision unavailable" >&2
+fi

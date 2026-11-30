@@ -1,0 +1,17 @@
+case "${1:-}" in
+    configure)
+        depmod -a "$release"
+        firmware=/lib/firmware/mt7603u.bin
+        expected="$(cat "$doc/FIRMWARE_SHA256")"
+        if [ ! -f "$firmware" ]; then
+            echo "mt7603u: authorized vendor firmware is not installed; see $doc/README.md" >&2
+        else
+            actual="$(sha256sum "$firmware" | cut -d ' ' -f 1)"
+            if [ "$actual" != "$expected" ]; then
+                echo "mt7603u: firmware hash differs from reference; verify before using the driver" >&2
+            fi
+        fi
+        echo "mt7603u: installed for $release ($revision). No module loaded by this installer."
+        ;;
+esac
+exit 0

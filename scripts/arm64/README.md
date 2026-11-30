@@ -18,6 +18,33 @@ Kylin-certified driver. Do not install it on restricted systems without approval
 5. If approved, load via `sudo modprobe mt7603u`; check `iw dev` and system logs.
 6. Remove with `sudo bash uninstall.sh`; shared firmware is retained.
 
+## Native Kylin DEB installation (preferred)
+
+The exact Kylin build also publishes an arm64 DEB and its SHA-256 checksum.
+On an authorized Kylin test machine, first confirm the running kernel release
+and installed kernel image package revision match BUILD_INFO. Verify the
+downloaded package checksum, then use:
+
+    sudo dpkg -i mt7603u-kylin-5.4.18-53-generic_*_arm64.deb
+
+The package declares kmod and exact kernel-image revision dependencies. Its
+preinst checks ARM64, the running kernel, the installed image revision,
+and refuses to overwrite an unmanaged or currently loaded driver.
+It installs the module under /lib/modules/5.4.18-53-generic/updates/,
+records build metadata under /usr/share/doc/mt7603u-kylin-5.4.18-53-generic/,
+and refreshes module dependencies with depmod. It does not load the module,
+install proprietary firmware or modify any security policy. Obtain the
+authorized reference firmware separately and check FIRMWARE_SHA256 before
+using it. If firmware is missing or differs, the installer reports a warning.
+Remove through the package manager after arranging safe authorized unloading:
+
+    sudo dpkg -r mt7603u-kylin-5.4.18-53-generic
+
+Firmware is retained. Do not mix the manual TAR.GZ installer and DEB for the
+same module. CI verifies DEB metadata, extracted module bytes, payload hashes,
+maintainer script syntax and rejection of the wrong running kernel.
+Actual install/load and hardware testing on Kylin remain separate.
+
 ## CI environment
 
 The workflow uses native ARM64 GitHub-hosted Ubuntu runners, with openEuler

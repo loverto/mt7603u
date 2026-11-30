@@ -1,0 +1,29 @@
+fail() { echo "mt7603u: $*" >&2; exit 1; }
+case "${1:-}" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+[ -z "${DPKG_ROOT:-}" ] || [ "$DPKG_ROOT" = / ] || fail "Alternate-root installation is unsupported"
+[ "$(dpkg --print-architecture)" = arm64 ] && [ "$(uname -m)" = aarch64 ] || fail "ARM64 required"
+[ "$(uname -r)" = "$release" ] || fail "Running kernel mismatch: expected $release, got $(uname -r)"
+# Require the exact vendor image package revision, not just uname -r.
+matched=no
+for image in "linux-image-$release" "linux-image-unsigned-$release"; do
+    installed="$(dpkg-query -W -f='${Status} ${Version}\n' "$image" 2>/dev/null || true)"
+    if [ "$installed" = "install ok installed $revision" ]; then
+        matched=yes
+        break
+    fi
+done
+[ "$matched" = yes ] || fail "Exact installed kernel package revision $revision required"
+[ ! -d /sys/module/mt7603u ] || fail "Driver currently loaded; arrange authorized safe unloading before installation"
+# Do not replace an unmanaged file (including a previous manual tar install).
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+    [ ! -L "$dest" ] && [ -f "$dest" ] || fail "Unexpected existing module path: $dest"
+    owner="$(dpkg-query -S "$dest" 2>/dev/null || true)"
+    case "$owner" in
+        "$package: $dest"|"$package:arm64: $dest") ;;
+        *) fail "Existing module is not owned by this package; remove it using its original installer first" ;;
+    esac
+fi
+exit 0

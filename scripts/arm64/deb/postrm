@@ -1,0 +1,9 @@
+case "${1:-}" in
+    remove|purge|disappear)
+        if [ -d "/lib/modules/$release" ] && command -v depmod >/dev/null 2>&1; then
+            depmod -a "$release"
+        fi
+        ;;
+esac
+# Never remove firmware, which can be shared with other drivers.
+exit 0
